@@ -163,3 +163,19 @@ sensors is to check whether any layer looks different from the others.
 **Open questions:** My sensor plots come from step 1000 only. Do the layers
 still look the same after the full 200,000 steps? And why does BatchNorm make
 the weight scale matter less?
+
+## 2026-11-30: makemore Part 4, Becoming a Backprop Ninja (05_makemore_backprop_ninja.ipynb)
+
+**What I did:** Wrote the backward pass by hand for the Part 3 BatchNorm MLP and checked it against PyTorch's `.grad` with `cmp`.
+- Exercise 1: all 26 gradients line by line. The first 11 are bit-exact, the other 15 are approximate with a maxdiff of at most 5.1e-9.
+- Exercise 2: cross-entropy in one line, (softmax - one_hot) / N, derived on paper first (photo: 05_backprop_ninja_crossentropy_derivation.jpg). maxdiff 5.8e-9.
+- Exercise 3: BatchNorm in one line (the formula is from Andrej's solution). maxdiff 9.3e-10.
+- Exercise 4: trained 200k steps with my own backward pass and no `loss.backward()`. Train 2.0723 and val 2.1095, against 2.0678 and 2.1056 with autograd in Part 3.
+
+**What broke:** Two bugs in Exercise 1, both caught by `cmp` saying False.
+- `dcounts_sum_inv = counts * dprobs` was missing `.sum(1, keepdim=True)`. `counts_sum_inv` is (32, 1) and was copied across 27 columns in the forward pass, so the 27 gradients must add going back.
+- `dcounts_sum` used the formula from the wrong line and skipped the upstream gradient. It needs the local slope (-counts_sum**-2) times `dcounts_sum_inv`.
+
+**What I learned:** Every line is local slope times the gradient from the line on its right. A copy in the forward pass becomes a sum in the backward pass, and a variable used twice gets its gradients added (`counts`, `bndiff`, `dlogits`). The cross-entropy gradient is `p_k - 1` for the correct class and `p_k` for the others, divided by N. That answers my open question from the micrograd log about "probability - 1". `logit_maxes` cancels out of the formula, and `.mean()` only adds the 1/N at the end.
+
+**Open questions:** I put the 1e-9 differences down to float rounding but did not check which operation causes them. I can read Andrej's BatchNorm formula term by term, but I have not derived it from scratch yet.
