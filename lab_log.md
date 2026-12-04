@@ -179,3 +179,13 @@ the weight scale matter less?
 **What I learned:** Every line is local slope times the gradient from the line on its right. A copy in the forward pass becomes a sum in the backward pass, and a variable used twice gets its gradients added (`counts`, `bndiff`, `dlogits`). The cross-entropy gradient is `p_k - 1` for the correct class and `p_k` for the others, divided by N. That answers my open question from the micrograd log about "probability - 1". `logit_maxes` cancels out of the formula, and `.mean()` only adds the 1/N at the end.
 
 **Open questions:** I put the 1e-9 differences down to float rounding but did not check which operation causes them. I can read Andrej's BatchNorm formula term by term, but I have not derived it from scratch yet.
+
+## 2026-12-03: makemore Part 5, WaveNet (06_makemore_wavenet/06-wavenet.ipynb)
+
+**What I did:** Rebuilt the Part 3 network from reusable layers (Linear, BatchNorm1d, Tanh, Embedding, FlattenConsecutive, Sequential) and made it hierarchical over an 8-character context. `FlattenConsecutive` merges neighbouring characters in pairs, so 8 → 4 → 2 → 1. Trained 200k steps with 67,995 parameters. Train 1.7768 and val 1.9963, against 2.0723 and 2.1095 in Part 4. I also ran it with the same number of parameters as Part 3 and the result was nearly the same.
+
+**What broke:** Nothing in the final run.
+
+**What I learned:** Tensors here are (batch, time, channels). BatchNorm on a 3D tensor averages over dims (0, 1), so each channel gets one mean. The better result came from the bigger model, not from the tree alone.
+
+**Open questions:** The gap between train and val grew from 0.04 to 0.22. Is the model starting to overfit?
