@@ -189,3 +189,13 @@ the weight scale matter less?
 **What I learned:** Tensors here are (batch, time, channels). BatchNorm on a 3D tensor averages over dims (0, 1), so each channel gets one mean. The better result came from the bigger model, not from the tree alone.
 
 **Open questions:** The gap between train and val grew from 0.04 to 0.22. Is the model starting to overfit?
+
+## 2026-12-12 · Let's build GPT (step 19)
+
+**What I did:** Built a GPT on Tiny Shakespeare following Karpathy: bigram → averaging trick → one head → multi-head → feed-forward → residuals → LayerNorm → dropout → scale up (10.79M parameters). Val loss improved at each stage: 2.3697 (one head), 2.2245 (multi-head), 2.0290 (3 blocks), 1.4967 (scaled; train 1.0858). The mask test passed: changing the last token didn't change the logits of earlier positions. Wrote transformer_qa.md.
+
+**What broke:** In the averaging trick, allclose printed False. I thought the seed had moved between cells, but the difference is only ~3e-8 (float rounding), so it's not a bug.
+
+**What I learned:** The mask sets future scores to -inf so softmax gives them 0%. Dividing by √d_k keeps the variance of the scores at 1. The residual keeps a clean path for the gradient. LayerNorm normalizes each token on its own, BatchNorm normalizes each feature across the batch.
+
+**Still confused:** Why residuals and LayerNorm work together (Karpathy didn't explain it). How to work out output shapes on my own.
